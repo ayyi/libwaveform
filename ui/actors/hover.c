@@ -36,7 +36,7 @@ typedef struct
     AGliPt       xy;
 } EventSpy;
 
-void
+static void
 event_spy_free (AGlBehaviour* b)
 {
 	// override the default free as there is nothing to free

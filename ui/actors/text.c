@@ -94,11 +94,12 @@ text_actor_free (AGlActor* actor)
 	g_clear_pointer(&ta->title, g_free);
 	g_clear_pointer(&ta->text, g_free);
 
+	if (ta->texture.id) {
+		glDeleteTextures(1, &ta->texture.id);
+		ta->texture.id = 0;
+	}
+
 	if (!--instance_count) {
-		if (ta->texture.ids[0]) {
-			glDeleteTextures(1, ta->texture.ids);
-			ta->texture.ids[0] = 0;
-		}
 	}
 
 	g_free(actor);
@@ -167,9 +168,9 @@ text_actor_paint (AGlActor* actor)
 #undef ALIGN_TOP
 #ifdef ALIGN_TOP
 		float y1 = -((int)th - ta->_title.height - ta->_title.y_offset);
-		agl_textured_rect(ta->texture.ids[0], (actor->region.x2 - actor->region.x1) - ta->_title.width - 4.0f, y, ta->_title.width, th, &(AGlRect){0.0, 0.0, ((float)ta->_title.width) / ta->texture.width, 1.0});
+		agl_textured_rect(ta->texture.id, (actor->region.x2 - actor->region.x1) - ta->_title.width - 4.0f, y, ta->_title.width, th, &(AGlRect){0.0, 0.0, ((float)ta->_title.width) / ta->texture.width, 1.0});
 #else
-		agl_textured_rect(ta->texture.ids[0],
+		agl_textured_rect(ta->texture.id,
 			actor->region.x2 - ta->_title.width - 4.0f,
 			actor->region.y2 - actor->region.y1 - th + ((TextActor*)actor)->baseline - 4.0f,
 			ta->_title.width,
@@ -331,8 +332,8 @@ text_actor_render_text (TextActor* ta)
 #endif
 
 	{
-		if (((TextActor*)actor)->texture.ids[0]) {
-			glGenTextures(1, ((TextActor*)actor)->texture.ids);
+		if (!ta->texture.id) {
+			glGenTextures(1, &ta->texture.id);
 			if (gl_error) {
 				perr ("couldnt create ass_texture.");
 				return;
@@ -343,7 +344,7 @@ text_actor_render_text (TextActor* ta)
 		agl_actor__set_size(actor);
 
 		#define pixel_format GL_LUMINANCE_ALPHA
-		glBindTexture  (GL_TEXTURE_2D, ta->texture.ids[0]);
+		glBindTexture  (GL_TEXTURE_2D, ta->texture.id);
 		glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, GL_LINEAR);
 		glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, GL_LINEAR);
 		glTexImage2D(GL_TEXTURE_2D, 0, GL_LUMINANCE8_ALPHA8, image.width, image.height, 0, pixel_format, GL_UNSIGNED_BYTE, image.buf);
